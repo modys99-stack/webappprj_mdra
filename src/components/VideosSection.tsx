@@ -28,7 +28,7 @@ export default function VideosSection({ videos }: VideosSectionProps) {
         
         {/* Gallery Title */}
         <div className="text-center space-y-3">
-          <div className="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-slate-900 text-indigo-400 rounded-full font-black text-[10px] uppercase font-mono tracking-wider border-2 border-indigo-500/50 shadow-[2px_2px_0px_#000]">
+          <div className="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-slate-900 border border-slate-850/80 text-indigo-400 rounded-full font-black text-[10px] uppercase font-mono tracking-wider shadow-xs">
             <ImageIcon className="w-3.5 h-3.5" /> Galeri Produk & Demo
           </div>
           <h2 className="text-3xl sm:text-5xl font-black text-white tracking-tighter uppercase leading-none">Galeri Photo & Video Unboxing</h2>
@@ -38,7 +38,7 @@ export default function VideosSection({ videos }: VideosSectionProps) {
         {/* Dynamic Videos Showcase Grid */}
         {videos.length > 0 && (
           <div className="space-y-8">
-            <div className="flex items-center gap-2 border-b-2 border-slate-900 pb-4">
+            <div className="flex items-center gap-2 border-b border-slate-900 pb-4">
               <VideoIcon className="w-5 h-5 text-indigo-400" />
               <h3 className="text-xs font-black uppercase tracking-[0.2em] text-slate-300">Video Demo & Ulasan</h3>
             </div>
@@ -47,7 +47,7 @@ export default function VideosSection({ videos }: VideosSectionProps) {
               
               {/* Active Video Player Screen */}
               <div className="lg:col-span-8 space-y-4">
-                <div className="aspect-video w-full rounded-[32px] bg-slate-950 overflow-hidden border-4 border-slate-950 shadow-[10px_10px_0px_rgba(79,70,229,1)] relative">
+                <div className="aspect-video w-full rounded-[32px] bg-slate-950 overflow-hidden border border-slate-800/80 shadow-2xl shadow-indigo-500/10 relative session-container">
                   <iframe
                     src={activeVideo ? activeVideo.videoUrl : videos[0].videoUrl}
                     title={activeVideo ? activeVideo.title : videos[0].title}
@@ -56,7 +56,7 @@ export default function VideosSection({ videos }: VideosSectionProps) {
                     allowFullScreen
                   />
                 </div>
-                <div className="p-5 bg-slate-900 rounded-2xl border-2 border-slate-800 space-y-2">
+                <div className="p-5 bg-slate-900/60 rounded-2xl border border-slate-850 space-y-2">
                   <h4 className="text-lg font-black text-indigo-300 uppercase tracking-tight">
                     {activeVideo ? activeVideo.title : videos[0].title}
                   </h4>
@@ -76,14 +76,14 @@ export default function VideosSection({ videos }: VideosSectionProps) {
                     <div
                       key={vid.id}
                       onClick={() => setActiveVideo(vid)}
-                      className={`p-4 rounded-2xl border-2 transition duration-200 cursor-pointer flex gap-4 items-center ${
+                      className={`p-4 rounded-2xl border transition duration-200 cursor-pointer flex gap-4 items-center ${
                         isActive
-                          ? 'bg-indigo-600/20 border-indigo-500 shadow-[3px_3px_0px_rgba(79,70,229,1)]'
-                          : 'bg-slate-900 border-slate-800 hover:border-slate-700'
+                          ? 'bg-indigo-650/15 border-indigo-550 shadow-md shadow-indigo-500/5'
+                          : 'bg-slate-900/40 border-slate-850/60 hover:border-slate-800'
                       }`}
                     >
                       <div className={`w-10 h-10 rounded-xl shrink-0 flex items-center justify-center ${
-                        isActive ? 'bg-indigo-600 text-white animate-pulse' : 'bg-slate-800 text-gray-400'
+                        isActive ? 'bg-indigo-600 text-white animate-pulse' : 'bg-slate-800/85 text-gray-400'
                       }`}>
                         <Play className="w-5 h-5 fill-current" />
                       </div>
@@ -101,17 +101,17 @@ export default function VideosSection({ videos }: VideosSectionProps) {
         )}
 
         {/* Scenic Photo Grid representing Projector Projections */}
-        <div className="space-y-6 pt-10 border-t-2 border-slate-900">
+        <div className="space-y-6 pt-10 border-t border-slate-900/80">
           <div className="flex items-center gap-2 pb-3">
             <ImageIcon className="w-5 h-5 text-indigo-400" />
-            <h3 className="text-xs font-black uppercase tracking-[0.2em] text-slate-305">Galeri Hasil Tembakan Proyektor (Real Shoot)</h3>
+            <h3 className="text-xs font-black uppercase tracking-[0.2em] text-slate-300">Galeri Hasil Tembakan Proyektor (Real Shoot)</h3>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
             {GALLERY_PHOTOS.map((photo, index) => (
               <div
                 key={index}
-                className="group relative rounded-[20px] overflow-hidden aspect-video border-2 border-slate-800 shadow-md cursor-zoom-in"
+                className="group relative rounded-[20px] overflow-hidden aspect-video border border-slate-850 shadow-lg cursor-zoom-in"
               >
                 <img
                   src={photo.url}

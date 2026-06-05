@@ -42,6 +42,16 @@ export interface ShopSettings {
   phone: string;
   email: string;
   coordinates: string;
+  landingBgStyle?: string;
+  heroPhotoUrl?: string;
+  headerLogoText?: string;
+  footerText?: string;
+  footerCopyright?: string;
+  services?: string[];
+  contactTitle?: string;
+  contactSubtitle?: string;
+  establishedText?: string;
+  aboutBadgeText?: string;
 }
 
 export interface CartItem {
@@ -69,3 +79,13 @@ export interface Order {
   createdAt?: any;
   updatedAt?: any;
 }
+
+export interface StaffUser {
+  id: string;
+  name: string;
+  email: string;
+  role: 'super_admin' | 'operator';
+  password?: string; // stored simple secure hashed or plaintext for mockup/local persistence
+  createdAt?: any;
+}
+

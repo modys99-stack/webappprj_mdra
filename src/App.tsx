@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, FormEvent } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { 
   Tv, Menu, X, ShoppingCart, User, LogOut, LogIn, Sparkles, Filter, 
@@ -10,7 +10,7 @@ import { auth, signInWithGoogle, logOut, testFirestoreConnection } from './lib/f
 import { onAuthStateChanged, User as FirebaseUser } from 'firebase/auth';
 
 // Import Types
-import { Product, Article, Video, ShopSettings, CartItem } from './types';
+import { Product, Article, Video, ShopSettings, CartItem, StaffUser } from './types';
 
 // Import Helper APIs
 import { 
@@ -18,7 +18,8 @@ import {
   fetchProducts, 
   fetchArticles, 
   fetchVideos, 
-  fetchShopSettings 
+  fetchShopSettings,
+  authenticateStaff
 } from './lib/dbHelper';
 
 // Import Sub-components
@@ -52,26 +53,24 @@ export default function App() {
   const [cartItems, setCartItems] = useState<CartItem[]>([]);
   const [isCartOpen, setIsCartOpen] = useState(false);
 
-  // Auth States
-  const [user, setUser] = useState<FirebaseUser | null>(null);
-  const [isAdmin, setIsAdmin] = useState(false);
+  // Auth & Session States
+  const [currStaffUser, setCurrStaffUser] = useState<StaffUser | null>(null);
+  const [isLoginModalOpen, setIsLoginModalOpen] = useState(false);
+  const [loginEmail, setLoginEmail] = useState('');
+  const [loginPassword, setLoginPassword] = useState('');
+  const [loginError, setLoginError] = useState<string | null>(null);
+  const [loginLoading, setLoginLoading] = useState(false);
 
   // Initialize Connection and seed database
   useEffect(() => {
     async function initializeSystem() {
       try {
-        // Test Firestore connection
         await testFirestoreConnection();
-        
-        // Auto-seed database if empty
         await seedDatabaseIfEmpty();
-
-        // Load items from database
         const p = await fetchProducts();
         const a = await fetchArticles();
         const v = await fetchVideos();
         const s = await fetchShopSettings();
-
         setProducts(p);
         setArticles(a);
         setVideos(v);
@@ -85,17 +84,16 @@ export default function App() {
     initializeSystem();
   }, [activeScreen]);
 
-  // Auth observer
+  // Restore local session on mount
   useEffect(() => {
-    const unsub = onAuthStateChanged(auth, (currentUser) => {
-      setUser(currentUser);
-      if (currentUser && currentUser.email === 'modys99@gmail.com' && currentUser.emailVerified) {
-        setIsAdmin(true);
-      } else {
-        setIsAdmin(false);
+    const saved = localStorage.getItem('focus_staff_session');
+    if (saved) {
+      try {
+        setCurrStaffUser(JSON.parse(saved));
+      } catch (err) {
+        console.error('Error recovering staff session', err);
       }
-    });
-    return () => unsub();
+    }
   }, []);
 
   // Sync products list when landing is re-rendered (such as after admin commits update)
@@ -150,43 +148,62 @@ export default function App() {
   };
 
   // Authed login handlers
-  const handleAdminSignIn = async () => {
+  const handleStaffLoginSubmit = async (e: FormEvent) => {
+    e.preventDefault();
+    setLoginError(null);
+    setLoginLoading(true);
     try {
-      const loggedUser = await signInWithGoogle();
-      if (loggedUser && loggedUser.email === 'modys99@gmail.com') {
-        setIsAdmin(true);
+      const authenticatedUser = await authenticateStaff(loginEmail, loginPassword);
+      if (authenticatedUser) {
+        setCurrStaffUser(authenticatedUser);
+        localStorage.setItem('focus_staff_session', JSON.stringify(authenticatedUser));
+        setIsLoginModalOpen(false);
         setActiveScreen('admin');
-        setMobileMenuOpen(false);
+        setLoginEmail('');
+        setLoginPassword('');
       } else {
-        setIsAdmin(false);
-        alert('Maaf, email Anda (' + loggedUser.email + ') belum terdaftar sebagai Super Admin.');
-        await logOut();
+        setLoginError('Email atau Password tidak terdaftar sebagai staf aktif.');
       }
-    } catch (e) {
-      console.error('Sign-in cancelled or failed', e);
+    } catch (err) {
+      console.error('Authentication Error:', err);
+      setLoginError('Error saat menghubungi sistem basis data.');
+    } finally {
+      setLoginLoading(false);
     }
   };
 
-  const handleSignOut = async () => {
-    try {
-      await logOut();
-      setIsAdmin(false);
-      setActiveScreen('landing');
-      setMobileMenuOpen(false);
-    } catch (e) {
-      console.error(e);
-    }
+  const handleSignOut = () => {
+    setCurrStaffUser(null);
+    localStorage.removeItem('focus_staff_session');
+    setActiveScreen('landing');
+    setMobileMenuOpen(false);
   };
 
   // Safe rendering values if settings is still bootstrapping
-  const activeSettings = shopSettings || {
-    shopName: 'Focus Projector Lenteng Agung',
-    aboutTitle: 'Toko Proyektor Seken Berkualitas & Terpercaya',
-    aboutContent: 'Menghadirkan proyektor seken pilihan dengan rincian jam lampu apa adanya.',
-    address: 'Jl. Raya Lenteng Agung No.45, Jagakarsa, Jakarta Selatan',
-    phone: '+6281234567890',
-    email: 'info@focusprojector.com',
-    coordinates: '-6.3245, 106.8322'
+  const activeSettings: ShopSettings = {
+    id: shopSettings?.id || 'profile',
+    shopName: shopSettings?.shopName || 'Focus Projector Lenteng Agung',
+    aboutTitle: shopSettings?.aboutTitle || 'Toko Proyektor Seken Berkualitas, Bergaransi & Terpercaya',
+    aboutContent: shopSettings?.aboutContent || 'Berdiri kokoh sejak tahun 2018 di Jakarta Selatan, Focus Projector berkomitmen penuh untuk menghadirkan proyektor seken kualitas pilihan terbaik bagi keperluan kantor, sekolah, tempat hiburan kafe, hingga bioskop keluarga di rumah.',
+    address: shopSettings?.address || 'Jl. Raya Lenteng Agung No.45, Jagakarsa, Jakarta Selatan',
+    phone: shopSettings?.phone || '+6281234567890',
+    email: shopSettings?.email || 'info@focusprojector.com',
+    coordinates: shopSettings?.coordinates || '-6.3245, 106.8322',
+    landingBgStyle: shopSettings?.landingBgStyle || 'bg-slate-50',
+    heroPhotoUrl: shopSettings?.heroPhotoUrl || 'https://images.unsplash.com/photo-1517604931442-7e0c8ed2963c?auto=format&fit=crop&w=600&q=80',
+    headerLogoText: shopSettings?.headerLogoText || 'P',
+    footerText: shopSettings?.footerText || 'Bengkel & Gudang kerja proyektor seken No.1 di Lenteng Agung, Jakarta Selatan. Terlengkap, teruji 30 parameter QC & real garansi.',
+    footerCopyright: shopSettings?.footerCopyright || 'Focus Projector. Hak Cipta Dilindungi Undang-Undang.',
+    services: shopSettings?.services || [
+      'Sewa Proyektor Jabodetabek',
+      'Ganti Lampu & Regenerasi Chip',
+      'Servis Mainboard Cepat & Bergaransi',
+      'Konsultasi Throw Ratio Ruang Aula'
+    ],
+    contactTitle: shopSettings?.contactTitle || 'Hubungi CS Online',
+    contactSubtitle: shopSettings?.contactSubtitle || 'Toko Focus Projector',
+    establishedText: shopSettings?.establishedText || 'ESTABLISHED SINCE 2018',
+    aboutBadgeText: shopSettings?.aboutBadgeText || 'Focus Projector Lenteng Agung'
   };
 
   // Brand aggregations for filter bar
@@ -205,7 +222,7 @@ export default function App() {
 
   // HTML ids constraints: items have specific interactive containers
   return (
-    <div className="min-h-screen flex flex-col font-sans text-neutral-800 bg-slate-50/50" id="main-application-panel">
+    <div className={`min-h-screen flex flex-col font-sans text-neutral-800 ${activeSettings.landingBgStyle || 'bg-slate-50/50'}`} id="main-application-panel">
       
       {/* Dynamic Navigation Header bar */}
       <nav className="sticky top-0 z-40 bg-white/90 backdrop-blur-md border-b border-slate-100 shadow-xs" id="primary-navbar">
@@ -214,8 +231,8 @@ export default function App() {
             
             {/* Store brand launcher branding */}
             <div className="flex items-center gap-2.5 cursor-pointer select-none" onClick={() => { setActiveScreen('landing'); window.scrollTo(0, 0); }}>
-              <div className="w-10 h-10 bg-indigo-600 rounded-lg flex items-center justify-center text-white font-black text-xl shadow-[2px_2px_0px_#000] border-2 border-slate-950">
-                P
+              <div className="w-10 h-10 bg-indigo-600 rounded-lg flex items-center justify-center text-white font-black text-xl shadow-xs">
+                {activeSettings.headerLogoText || 'P'}
               </div>
               <span className="font-black text-xl sm:text-2xl tracking-tighter text-slate-950 uppercase">
                 PROYEKSI<span className="text-indigo-600 text-[10px] sm:text-xs align-top ml-0.5 font-bold">™</span>
@@ -240,40 +257,38 @@ export default function App() {
               {activeScreen === 'landing' && (
                 <button
                   onClick={() => setIsCartOpen(true)}
-                  className="p-2 sm:px-4 sm:py-2.5 bg-indigo-50 border-2 border-slate-950 text-indigo-700 rounded-full relative flex items-center gap-2 transition-all cursor-pointer shadow-[2px_2px_0px_rgba(0,0,0,1)] active:translate-y-0.5"
+                  className="p-2 sm:px-4 sm:py-2.5 bg-indigo-50 border border-indigo-100/70 hover:bg-indigo-100/60 text-indigo-700 rounded-full relative flex items-center gap-2 transition-all cursor-pointer shadow-xs active:translate-y-0.5"
                   id="navbar-cart-trigger"
                 >
-                  <ShoppingCart className="w-4 h-4 text-indigo-650" />
+                  <ShoppingCart className="w-4 h-4 text-indigo-600" />
                   <span className="hidden sm:inline font-black text-[10px] uppercase tracking-wider">Keranjang</span>
                   {cartTotalQty > 0 && (
-                    <span className="absolute -top-1 -right-1.5 w-5 h-5 bg-rose-500 border-2 border-slate-950 text-white font-mono text-[9px] font-black rounded-full flex items-center justify-center">
+                    <span className="absolute -top-1 -right-1.5 w-5 h-5 bg-rose-500 border border-white text-white font-mono text-[9px] font-black rounded-full flex items-center justify-center shadow-xs">
                       {cartTotalQty}
                     </span>
                   )}
                 </button>
-              )}
-
-              {/* Super Admin navigation toggle button */}
-              {isAdmin ? (
+              )}              {/* Staff navigation toggle button */}
+              {currStaffUser ? (
                 <div className="flex items-center gap-2">
                   <button
                     onClick={() => setActiveScreen((prev) => (prev === 'landing' ? 'admin' : 'landing'))}
-                    className="hidden sm:inline-flex px-4 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-full text-xs font-black uppercase tracking-wider transition duration-200 border-2 border-slate-950 shadow-[2px_2px_0px_rgba(0,0,0,1)] cursor-pointer"
+                    className="hidden sm:inline-flex px-4 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-full text-xs font-black uppercase tracking-wider transition duration-200 shadow-sm cursor-pointer"
                   >
                     {activeScreen === 'landing' ? 'Ke CMS Admin' : 'Ke Landing Page'}
                   </button>
                   <button
                     onClick={handleSignOut}
                     className="p-2.5 bg-slate-100 hover:bg-rose-50 border-2 border-slate-200 hover:border-rose-200 text-slate-700 hover:text-rose-600 rounded-full transition cursor-pointer"
-                    title="Sign Out Admin"
+                    title={`Sign Out Admin (${currStaffUser.name})`}
                   >
                     <LogOut className="w-4 h-4" />
                   </button>
                 </div>
               ) : (
                 <button
-                  onClick={handleAdminSignIn}
-                  className="hidden sm:inline-flex items-center gap-2 px-4 py-2.5 bg-slate-900 border-2 border-slate-950 hover:bg-indigo-600 text-white rounded-full text-xs font-black uppercase tracking-wider shadow-[2px_2px_0px_rgba(79,70,229,1)] transition cursor-pointer"
+                  onClick={() => setIsLoginModalOpen(true)}
+                  className="hidden sm:inline-flex items-center gap-2 px-4 py-2.5 bg-slate-900 hover:bg-indigo-600 text-white rounded-full text-xs font-black uppercase tracking-wider shadow-xs transition cursor-pointer"
                 >
                   <LogIn className="w-3.5 h-3.5 text-white" />
                   <span>Admin Login</span>
@@ -320,7 +335,7 @@ export default function App() {
               )}
 
               <div className="pt-4 border-t border-slate-100 flex flex-col space-y-2">
-                {isAdmin ? (
+                {currStaffUser ? (
                   <>
                     <button
                       onClick={() => { setActiveScreen(activeScreen === 'landing' ? 'admin' : 'landing'); setMobileMenuOpen(false); }}
@@ -332,15 +347,15 @@ export default function App() {
                       onClick={handleSignOut}
                       className="w-full py-2.5 bg-rose-50 text-rose-600 rounded-lg font-bold text-center"
                     >
-                      Sign Out Admin
+                      Sign Out Admin ({currStaffUser.name})
                     </button>
                   </>
                 ) : (
                   <button
-                    onClick={handleAdminSignIn}
+                    onClick={() => { setIsLoginModalOpen(true); setMobileMenuOpen(false); }}
                     className="w-full py-2.5 bg-slate-900 hover:bg-slate-950 text-white rounded-lg font-bold text-center"
                   >
-                    Sign In Admin (Google)
+                    Sign In Admin (Email & Password)
                   </button>
                 )}
               </div>
@@ -355,9 +370,9 @@ export default function App() {
           <div className="w-12 h-12 rounded-full border-4 border-slate-100 border-t-indigo-600 animate-spin" />
           <span className="text-xs text-slate-400 font-mono">Menyelaraskan data real-time...</span>
         </div>
-      ) : activeScreen === 'admin' && isAdmin ? (
+      ) : activeScreen === 'admin' && currStaffUser ? (
         <div className="flex-1">
-          <AdminDashboard adminEmail="modys99@gmail.com" onClose={() => { setActiveScreen('landing'); refreshLandingData(); }} />
+          <AdminDashboard currentUser={currStaffUser} adminEmail={currStaffUser.email} onClose={() => { setActiveScreen('landing'); refreshLandingData(); }} />
         </div>
       ) : (
         <main className="flex-1">
@@ -372,13 +387,13 @@ export default function App() {
           />
 
           {/* Dynamic Katalog Products Section */}
-          <section id="katalog" className="py-20 bg-slate-100/60 relative border-b-2 border-slate-200 scroll-mt-10">
+          <section id="katalog" className="py-20 bg-slate-100/60 relative border-b border-slate-100 scroll-mt-10">
             <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12">
               
               {/* Product list Headers */}
               <div className="flex flex-col md:flex-row md:items-end justify-between gap-6" id="katalog-header">
                 <div className="space-y-3">
-                  <div className="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-white text-indigo-700 rounded-full font-black text-[10px] uppercase font-mono tracking-wider w-fit border-2 border-slate-900 shadow-[2px_2px_0px_rgba(0,0,0,1)]">
+                  <div className="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-white text-indigo-700 rounded-full font-black text-[10px] uppercase font-mono tracking-wider w-fit border border-slate-100 shadow-xs">
                     <Filter className="w-3.5 h-3.5" /> Katalog Terkini
                   </div>
                   <h2 className="text-3xl sm:text-5xl font-black text-slate-900 tracking-tighter uppercase leading-none">katalog proyektor pilihan</h2>
@@ -388,7 +403,7 @@ export default function App() {
                 </div>
 
                 {/* Instant Search Bar with bold design */}
-                <div className="relative w-full max-w-xs border-2 border-slate-950 rounded-xl bg-white shadow-[3px_3px_0px_rgba(0,0,0,1)] overflow-hidden">
+                <div className="relative w-full max-w-xs border border-slate-200 rounded-xl bg-white shadow-xs overflow-hidden">
                   <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4.5 h-4.5 text-slate-400 font-black" />
                   <input
                     type="text"
@@ -485,7 +500,7 @@ export default function App() {
               <span className="font-bold text-sm text-white tracking-tight">{activeSettings.shopName}</span>
             </div>
             <p className="font-light leading-relaxed text-gray-400">
-              Bengkel & Gudang kerja proyektor seken No.1 di Lenteng Agung, Jakarta Selatan. Terlengkap, teruji 30 parameter QC & real garansi.
+              {activeSettings.footerText}
             </p>
           </div>
 
@@ -501,11 +516,12 @@ export default function App() {
 
           <div className="space-y-3">
             <h4 className="font-bold text-gray-200 uppercase tracking-widest text-[10px]">Layanan & Fitur</h4>
-            <ul className="space-y-2.5 font-light">
-              <li><span>Sewa Proyektor Jabodetabek</span></li>
-              <li><span>Ganti Lampu & Regenerasi Chip</span></li>
-              <li><span>Servis Mainboard Cepat & Bergaransi</span></li>
-              <li><span>Konsultasi Throw Ratio Ruang Aula</span></li>
+            <ul className="space-y-2.5 font-light text-slate-350">
+              {(activeSettings.services || []).map((serviceName, idx) => (
+                <li key={idx} className="hover:text-white transition">
+                  <span>{serviceName}</span>
+                </li>
+              ))}
             </ul>
           </div>
 
@@ -528,10 +544,10 @@ export default function App() {
 
         {/* Outer credit line */}
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-[10px] text-slate-500 font-sans">
-          <span>&copy; {new Date().getFullYear()} {activeSettings.shopName}. Hak Cipta Dilindungi Undang-Undang.</span>
+          <span>&copy; {new Date().getFullYear()} {activeSettings.footerCopyright}</span>
           <div className="flex gap-4">
             <button
-              onClick={handleAdminSignIn} 
+              onClick={() => currStaffUser ? setActiveScreen('admin') : setIsLoginModalOpen(true)} 
               className="hover:text-indigo-400 transition cursor-pointer flex items-center gap-1 font-mono uppercase"
             >
               🔐 Admin Panel Login
@@ -541,6 +557,111 @@ export default function App() {
           </div>
         </div>
       </footer>
+
+      {/* Staff Login Modal dialog */}
+      <AnimatePresence>
+        {isLoginModalOpen && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+            {/* Backdrop blur effect */}
+            <motion.div 
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              onClick={() => setIsLoginModalOpen(false)}
+              className="fixed inset-0 bg-slate-950/70 backdrop-blur-xs"
+            />
+
+            {/* Modal Body */}
+            <motion.div
+              initial={{ scale: 0.95, opacity: 0, y: 15 }}
+              animate={{ scale: 1, opacity: 1, y: 0 }}
+              exit={{ scale: 0.95, opacity: 0, y: 15 }}
+              className="relative w-full max-w-md bg-white rounded-3xl border border-slate-100 shadow-2xl p-6 sm:p-8 shrink-0 overflow-hidden z-10 space-y-5"
+            >
+              {/* Header */}
+              <div className="flex justify-between items-start">
+                <div className="space-y-1">
+                  <span className="text-[9px] uppercase font-bold tracking-widest text-indigo-650 block font-mono">STAFF ACCESS CONTROL</span>
+                  <h3 className="text-lg font-black text-slate-950 uppercase tracking-tight">Kredensial Login Staf</h3>
+                </div>
+                <button
+                  onClick={() => setIsLoginModalOpen(false)}
+                  className="p-1 px-2 text-slate-400 hover:text-slate-950 rounded-lg hover:bg-slate-50 transition cursor-pointer"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+
+              {/* Login Errors Alert box */}
+              {loginError && (
+                <div className="p-3 bg-rose-50 border border-rose-300 text-rose-900 text-[11px] font-bold rounded-xl">
+                  <span className="block">{loginError}</span>
+                </div>
+              )}
+
+              {/* Submit Form */}
+              <form onSubmit={handleStaffLoginSubmit} className="space-y-4 text-xs font-bold text-slate-800">
+                <div className="space-y-1.5">
+                  <label className="text-[10px] uppercase font-bold text-slate-400 tracking-wider">Email Akun Staf</label>
+                  <input
+                    type="email"
+                    required
+                    value={loginEmail}
+                    onChange={(e) => setLoginEmail(e.target.value)}
+                    placeholder="nama@focusprojector.com"
+                    className="w-full px-4 py-2.5 rounded-xl border border-slate-250 text-slate-900 placeholder:text-slate-400 focus:outline-none"
+                  />
+                </div>
+
+                <div className="space-y-1.5">
+                  <label className="text-[10px] uppercase font-bold text-slate-400 tracking-wider">Password Kunci</label>
+                  <input
+                    type="password"
+                    required
+                    value={loginPassword}
+                    onChange={(e) => setLoginPassword(e.target.value)}
+                    placeholder="Masukkan Password"
+                    className="w-full px-4 py-2.5 rounded-xl border border-slate-250 text-slate-900 placeholder:text-slate-400 focus:outline-none font-mono"
+                  />
+                </div>
+
+                <button
+                  type="submit"
+                  disabled={loginLoading}
+                  className="w-full py-3 bg-indigo-600 hover:bg-indigo-750 text-white rounded-xl font-black uppercase tracking-wider shadow-sm active:translate-y-0.5 transition cursor-pointer"
+                >
+                  {loginLoading ? 'Memverifikasi...' : 'Masuk CMS Admin'}
+                </button>
+              </form>
+
+              {/* Demo test seed accounts list inside login card for local simulation comfort */}
+              <div className="p-3 bg-slate-50 border border-slate-150 rounded-2xl space-y-1.5">
+                <div className="flex items-center gap-1 font-bold text-[10px] text-slate-500 uppercase font-mono">
+                  <Sparkles className="w-3.5 h-3.5 text-amber-500 shrink-0" />
+                  <span>Kredensial Akun Seeding</span>
+                </div>
+                <div className="grid grid-cols-1 gap-1.5 text-[10px] font-mono text-slate-600">
+                  <div className="bg-white p-2 rounded-lg border border-slate-150">
+                    <strong className="text-indigo-650 uppercase block font-sans text-[8px] mb-0.5">Role Super Admin (Akses Penuh):</strong>
+                    <div className="flex justify-between">
+                      <span>User: <span className="font-bold">info@focusprojector.com</span></span>
+                      <span>Pass: <span className="font-bold text-slate-800 bg-slate-100 px-1 rounded">focus123</span></span>
+                    </div>
+                  </div>
+                  <div className="bg-white p-2 rounded-lg border border-slate-150">
+                    <strong className="text-slate-800 uppercase block font-sans text-[8px] mb-0.5">Role Operator (Akses Terbatas):</strong>
+                    <div className="flex justify-between">
+                      <span>User: <span className="font-bold">operator@focusprojector.com</span></span>
+                      <span>Pass: <span className="font-bold text-slate-800 bg-slate-100 px-1 rounded">operator123</span></span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
 
     </div>
   );

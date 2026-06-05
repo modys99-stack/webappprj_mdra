@@ -12,7 +12,7 @@ import {
   onSnapshot 
 } from 'firebase/firestore';
 import { db, handleFirestoreError, OperationType } from './firebase';
-import { Product, Article, Video, ShopSettings, Order } from '../types';
+import { Product, Article, Video, ShopSettings, Order, StaffUser } from '../types';
 import { DEFAULT_PRODUCTS, DEFAULT_ARTICLES, DEFAULT_VIDEOS, DEFAULT_SETTINGS } from './defaultData';
 
 // --- LOCAL STORAGE PERSISTENCE FALLBACKS ---
@@ -21,8 +21,27 @@ const ARTICLES_KEY = 'focus_local_articles';
 const VIDEOS_KEY = 'focus_local_videos';
 const SETTINGS_KEY = 'focus_local_settings';
 const ORDERS_KEY = 'focus_local_orders';
+const STAFF_USERS_KEY = 'focus_local_staff_users';
+
+export const DEFAULT_STAFF_USERS: StaffUser[] = [
+  {
+    id: 'staff-s1',
+    name: 'Mody Super Admin',
+    email: 'info@focusprojector.com',
+    role: 'super_admin',
+    password: 'focus123'
+  },
+  {
+    id: 'staff-o1',
+    name: 'Budi Operator',
+    email: 'operator@focusprojector.com',
+    role: 'operator',
+    password: 'operator123'
+  }
+];
 
 function loadLocal<T>(key: string, defaultVal: T): T {
+
   try {
     const val = localStorage.getItem(key);
     return val ? JSON.parse(val) : defaultVal;
@@ -82,7 +101,15 @@ export async function seedDatabaseIfEmpty() {
         updatedAt: serverTimestamp()
       });
       
-      console.log('Database seeded successfully with premium items!');
+      // Seed staff users
+      for (const staff of DEFAULT_STAFF_USERS) {
+        await setDoc(doc(db, 'staffUsers', staff.id), {
+          ...staff,
+          createdAt: serverTimestamp()
+        });
+      }
+      
+      console.log('Database seeded successfully with premium items and staff accounts!');
     }
   } catch (error) {
     console.warn('Silent seeding error (mostly offline context):', error);
@@ -396,3 +423,81 @@ export async function deleteOrder(orderId: string): Promise<void> {
     console.warn('Firestore delete order failed, synced locally.', error);
   }
 }
+
+// --- STAFF USERS CRUD & INTERFACE ---
+export async function authenticateStaff(email: string, passwordString: string): Promise<StaffUser | null> {
+  try {
+    const q = collection(db, 'staffUsers');
+    const snapshot = await getDocs(q);
+    const staffList = snapshot.docs.map(d => d.data() as StaffUser);
+    
+    const matched = staffList.find(s => s.email.toLowerCase() === email.toLowerCase() && s.password === passwordString);
+    if (matched) return matched;
+  } catch (err) {
+    console.warn('Firebase staff auth fetch failed, looking up cache/defaults:', err);
+  }
+  const localStaff = loadLocal<StaffUser[]>(STAFF_USERS_KEY, DEFAULT_STAFF_USERS);
+  return localStaff.find(s => s.email.toLowerCase() === email.toLowerCase() && s.password === passwordString) || null;
+}
+
+export async function fetchStaffUsers(): Promise<StaffUser[]> {
+  const path = 'staffUsers';
+  try {
+    const q = query(collection(db, path), orderBy('createdAt', 'desc'));
+    const snapshot = await getDocs(q);
+    const data = snapshot.docs.map(d => ({ ...d.data() } as StaffUser));
+    if (data.length > 0) {
+      saveLocal(STAFF_USERS_KEY, data);
+      return data;
+    }
+  } catch (error) {
+    console.warn('Firebase staffUsers fetch failed. Falling back to local cache/defaults. Error:', error);
+  }
+  return loadLocal(STAFF_USERS_KEY, DEFAULT_STAFF_USERS);
+}
+
+export async function addStaffUser(staff: StaffUser): Promise<void> {
+  const path = `staffUsers/${staff.id}`;
+  const local = loadLocal<StaffUser[]>(STAFF_USERS_KEY, DEFAULT_STAFF_USERS);
+  const updated = [staff, ...local.filter(s => s.id !== staff.id)];
+  saveLocal(STAFF_USERS_KEY, updated);
+
+  try {
+    await setDoc(doc(db, 'staffUsers', staff.id), {
+      ...staff,
+      createdAt: serverTimestamp()
+    });
+  } catch (error) {
+    console.warn('Firestore write failed, using local persistence sync.', error);
+  }
+}
+
+export async function modifyStaffUser(staff: StaffUser): Promise<void> {
+  const path = `staffUsers/${staff.id}`;
+  const local = loadLocal<StaffUser[]>(STAFF_USERS_KEY, DEFAULT_STAFF_USERS);
+  const updated = local.map(s => s.id === staff.id ? staff : s);
+  saveLocal(STAFF_USERS_KEY, updated);
+
+  try {
+    await setDoc(doc(db, 'staffUsers', staff.id), {
+      ...staff,
+      updatedAt: serverTimestamp()
+    });
+  } catch (error) {
+    console.warn('Firestore write failed, using local persistence sync.', error);
+  }
+}
+
+export async function removeStaffUser(staffId: string): Promise<void> {
+  const path = `staffUsers/${staffId}`;
+  const local = loadLocal<StaffUser[]>(STAFF_USERS_KEY, DEFAULT_STAFF_USERS);
+  const updated = local.filter(s => s.id !== staffId);
+  saveLocal(STAFF_USERS_KEY, updated);
+
+  try {
+    await deleteDoc(doc(db, 'staffUsers', staffId));
+  } catch (error) {
+    console.warn('Firestore delete failed, using local persistence sync.', error);
+  }
+}
+

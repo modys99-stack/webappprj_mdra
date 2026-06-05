@@ -85,9 +85,28 @@
         "updatedAt": { "type": "object", "format": "google.protobuf.Timestamp" }
       },
       "required": ["id", "customerName", "customerPhone", "customerAddress", "paymentMethod", "paymentStatus", "items", "totalAmount"]
+    },
+    "StaffUser": {
+      "title": "StaffUser",
+      "description": "User privileges and credentials database model",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "email": { "type": "string" },
+        "role": { "type": "string", "enum": ["super_admin", "operator"] },
+        "password": { "type": "string" },
+        "createdAt": { "type": "object", "format": "google.protobuf.Timestamp" },
+        "updatedAt": { "type": "object", "format": "google.protobuf.Timestamp" }
+      },
+      "required": ["id", "name", "email", "role"]
     }
   },
   "firestore": {
+    "staffUsers/{userId}": {
+      "schema": { "$ref": "#/entities/StaffUser" },
+      "description": "User database storing privileges"
+    },
     "products/{productId}": {
       "schema": { "$ref": "#/entities/Product" },
       "description": "Collection of available secondhand projectors"

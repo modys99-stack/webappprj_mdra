@@ -24,15 +24,19 @@ export default function AboutSection({ settings, articles }: AboutSectionProps) 
           <div className="lg:col-span-5 space-y-6">
             <div className="relative aspect-square max-w-[380px] mx-auto rounded-3xl overflow-hidden shadow-xl border border-slate-250/20 shadow-indigo-100">
               <img
-                src="https://images.unsplash.com/photo-1517604931442-7e0c8ed2963c?auto=format&fit=crop&w=600&q=80"
+                src={settings.heroPhotoUrl || "https://images.unsplash.com/photo-1517604931442-7e0c8ed2963c?auto=format&fit=crop&w=600&q=80"}
                 alt="Workshop Focus Projector"
                 className="w-full h-full object-cover"
               />
               <div className="absolute inset-0 bg-gradient-to-t from-violet-950/80 to-transparent" />
               {/* Badge */}
               <div className="absolute bottom-6 left-6 right-6 p-4 bg-white/95 rounded-2xl border border-white/40 shadow-lg backdrop-blur-xs text-slate-800 space-y-1">
-                <span className="text-[10px] font-black uppercase text-violet-650 tracking-wider block font-mono">ESTABLISHED SINCE 2018</span>
-                <span className="text-sm font-bold block">Focus Projector Lenteng Agung</span>
+                <span className="text-[10px] font-black uppercase text-violet-650 tracking-wider block font-mono">
+                  {settings.establishedText || 'ESTABLISHED SINCE 2018'}
+                </span>
+                <span className="text-sm font-bold block">
+                  {settings.aboutBadgeText || 'Focus Projector Lenteng Agung'}
+                </span>
               </div>
             </div>
 
@@ -61,19 +65,19 @@ export default function AboutSection({ settings, articles }: AboutSectionProps) 
             </p>
 
             {/* Values timeline */}
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 pt-6 border-t-2 border-slate-200">
-              <div className="space-y-2 p-5 bg-white border-2 border-slate-200 hover:border-slate-950 rounded-2xl transition-all shadow-[2px_2px_0px_rgba(0,0,0,0.02)]">
-                <span className="w-8 h-8 rounded-lg bg-indigo-50 border-2 border-slate-950 text-indigo-700 flex items-center justify-center font-black text-xs"><Star className="w-4 h-4" /></span>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 pt-6 border-t border-slate-200/80">
+              <div className="space-y-2 p-5 bg-white border border-slate-100 hover:border-indigo-100 rounded-2xl transition-all shadow-xs hover:shadow-md duration-200">
+                <span className="w-8 h-8 rounded-lg bg-indigo-50 text-indigo-700 flex items-center justify-center font-black text-xs"><Star className="w-4 h-4" /></span>
                 <h4 className="text-xs font-black text-slate-900 pt-1.5 uppercase tracking-wider">QC Bebas Tipu</h4>
                 <p className="text-[11px] text-slate-500 font-bold leading-relaxed">Kami tunjukkan sisa jam lampu apa adanya tanpa manipulasi reset chip.</p>
               </div>
-              <div className="space-y-2 p-5 bg-white border-2 border-slate-200 hover:border-slate-950 rounded-2xl transition-all shadow-[2px_2px_0px_rgba(0,0,0,0.02)]">
-                <span className="w-8 h-8 rounded-lg bg-indigo-50 border-2 border-slate-950 text-indigo-700 flex items-center justify-center font-black text-xs"><ShieldAlert className="w-4 h-4" /></span>
+              <div className="space-y-2 p-5 bg-white border border-slate-100 hover:border-indigo-100 rounded-2xl transition-all shadow-xs hover:shadow-md duration-200">
+                <span className="w-8 h-8 rounded-lg bg-indigo-50 text-indigo-700 flex items-center justify-center font-black text-xs"><ShieldAlert className="w-4 h-4" /></span>
                 <h4 className="text-xs font-black text-slate-900 pt-1.5 uppercase tracking-wider">Garansi Real</h4>
                 <p className="text-[11px] text-slate-500 font-bold leading-relaxed">Uang kembali atau tukar unit langsung jika ada malfunction teknis.</p>
               </div>
-              <div className="space-y-2 p-5 bg-white border-2 border-slate-200 hover:border-slate-950 rounded-2xl transition-all shadow-[2px_2px_0px_rgba(0,0,0,0.02)]">
-                <span className="w-8 h-8 rounded-lg bg-indigo-50 border-2 border-slate-950 text-indigo-700 flex items-center justify-center font-black text-xs"><Sparkles className="w-4 h-4" /></span>
+              <div className="space-y-2 p-5 bg-white border border-slate-100 hover:border-indigo-100 rounded-2xl transition-all shadow-xs hover:shadow-md duration-200">
+                <span className="w-8 h-8 rounded-lg bg-indigo-50 text-indigo-700 flex items-center justify-center font-black text-xs"><Sparkles className="w-4 h-4" /></span>
                 <h4 className="text-xs font-black text-slate-900 pt-1.5 uppercase tracking-wider">Konsultasi Free</h4>
                 <p className="text-[11px] text-slate-500 font-bold leading-relaxed">Bawa ukuran ruangan anda, kami carikan lensa throw ratio yang pas.</p>
               </div>
@@ -86,7 +90,7 @@ export default function AboutSection({ settings, articles }: AboutSectionProps) 
         {articles.length > 0 && (
           <div className="space-y-10 pt-12 border-t-2 border-slate-200">
             <div className="text-center space-y-3">
-              <div className="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-white text-indigo-700 rounded-full font-black text-[10px] uppercase font-mono tracking-wider border-2 border-slate-900 shadow-[2px_2px_0px_rgba(0,0,0,1)]">
+              <div className="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-indigo-50 text-indigo-700 rounded-full font-black text-[10px] uppercase font-mono tracking-wider border border-indigo-100/60 shadow-xs">
                 <BookOpen className="w-3.5 h-3.5" /> Edukasi Proyektor
               </div>
               <h3 className="text-2xl sm:text-4xl font-black text-slate-900 tracking-tighter uppercase leading-none">Panduan & Tips Seputar Proyektor</h3>
@@ -97,12 +101,12 @@ export default function AboutSection({ settings, articles }: AboutSectionProps) 
               {articles.map((art) => (
                 <div 
                   key={art.id}
-                  className="bg-white rounded-[24px] border-2 border-slate-200 hover:border-slate-950 p-6 flex flex-col sm:flex-row gap-6 hover:shadow-[6px_6px_0px_rgba(79,70,229,0.12)] transition-all duration-300 relative"
+                  className="bg-white rounded-[24px] border border-slate-100/90 hover:border-indigo-100 p-6 flex flex-col sm:flex-row gap-6 hover:shadow-xl transition-all duration-300 relative group/article"
                 >
                   <img
                     src={art.imageUrl}
                     alt={art.title}
-                    className="w-full sm:w-[140px] h-[140px] rounded-xl object-cover shrink-0 border-2 border-slate-900"
+                    className="w-full sm:w-[140px] h-[140px] rounded-xl object-cover shrink-0 border border-slate-100 shadow-3xs group-hover/article:scale-103 transition-transform duration-350"
                   />
                   <div className="space-y-2 flex flex-col justify-between">
                     <div>

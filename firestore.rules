@@ -12,10 +12,21 @@ service cloud.firestore {
       return request.auth != null;
     }
 
-    function isAdmin() {
+    function isStaff() {
       return isSignedIn() && 
-        request.auth.token.email_verified == true && 
-        request.auth.token.email == 'modys99@gmail.com';
+        (request.auth.token.email == 'modys99@gmail.com' ||
+         exists(/databases/$(database)/documents/staffUsers/$(request.auth.uid)));
+    }
+
+    function isSuperAdmin() {
+      return isSignedIn() && 
+        (request.auth.token.email == 'modys99@gmail.com' ||
+         (exists(/databases/$(database)/documents/staffUsers/$(request.auth.uid)) &&
+          get(/databases/$(database)/documents/staffUsers/$(request.auth.uid)).data.role == 'super_admin'));
+    }
+
+    function isAdmin() {
+      return isStaff();
     }
 
     function isValidId(id) {
@@ -77,6 +88,12 @@ service cloud.firestore {
     }
 
     // --- ROUTE MATCHERS ---
+
+    // Staff Users
+    match /staffUsers/{userId} {
+      allow read: if isStaff();
+      allow create, update, delete: if isSuperAdmin();
+    }
 
     // Products
     match /products/{productId} {

@@ -19,7 +19,7 @@ export default function MapSection({ settings }: MapSectionProps) {
         
         {/* Title */}
         <div className="text-center space-y-3">
-          <div className="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-white text-indigo-700 rounded-full font-black text-[10px] uppercase font-mono tracking-wider border-2 border-slate-900 shadow-[2px_2px_0px_rgba(0,0,0,1)]">
+          <div className="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-indigo-50 text-indigo-700 rounded-full font-black text-[10px] uppercase font-mono tracking-wider border border-indigo-100/60 shadow-xs">
             <MapPin className="w-3.5 h-3.5" /> Lokasi & Kontak Toko
           </div>
           <h2 className="text-3xl sm:text-5xl font-black text-slate-900 tracking-tighter uppercase leading-none">Kunjungi Workshop Kami</h2>
@@ -32,12 +32,12 @@ export default function MapSection({ settings }: MapSectionProps) {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-stretch">
           
           {/* Map Left Info Box */}
-          <div className="lg:col-span-5 bg-white rounded-[24px] border-2 border-slate-205 p-6 sm:p-8 flex flex-col justify-between space-y-6 hover:border-slate-950 transition-all">
+          <div className="lg:col-span-5 bg-white rounded-[24px] border border-slate-100/90 p-6 sm:p-8 flex flex-col justify-between space-y-6 hover:border-indigo-100 hover:shadow-xl transition-all duration-300">
             
             <div className="space-y-6">
               <div className="space-y-1">
-                <span className="text-[10px] font-black text-indigo-600 block uppercase tracking-[0.15em] font-mono">Hubungi CS Online</span>
-                <h3 className="text-xl font-black text-slate-950 uppercase tracking-tight font-display">Toko Focus Projector</h3>
+                <span className="text-[10px] font-black text-indigo-600 block uppercase tracking-[0.15em] font-mono">{settings.contactTitle || 'Hubungi CS Online'}</span>
+                <h3 className="text-xl font-black text-slate-950 uppercase tracking-tight font-display">{settings.contactSubtitle || 'Toko Focus Projector'}</h3>
               </div>
  
               {/* Items */}
@@ -76,7 +76,7 @@ export default function MapSection({ settings }: MapSectionProps) {
                       href={`https://wa.me/${settings.phone.replace(/[^0-9]/g, '')}`} 
                       target="_blank" 
                       rel="noopener noreferrer"
-                      className="text-emerald-705 hover:underline font-black font-mono text-sm block mt-0.5"
+                      className="text-emerald-700 hover:underline font-black font-mono text-sm block mt-0.5"
                     >
                       {settings.phone}
                     </a>
@@ -101,7 +101,7 @@ export default function MapSection({ settings }: MapSectionProps) {
               href={routeUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="w-full py-4 bg-indigo-600 border-2 border-slate-950 text-white rounded-full text-xs font-black uppercase tracking-wider flex items-center justify-center gap-2 shadow-[3px_3px_0px_rgba(0,0,0,1)] hover:shadow-none hover:translate-x-0.5 hover:translate-y-0.5 transition-all text-center cursor-pointer"
+              className="w-full py-3.5 bg-indigo-600 text-white hover:bg-indigo-700 rounded-full text-xs font-black uppercase tracking-wider flex items-center justify-center gap-2 shadow-xs hover:shadow-md transition-all text-center cursor-pointer active:scale-98"
             >
               <Navigation className="w-4 h-4 text-white" />
               <span>Petunjuk Rute Google Maps</span>
@@ -110,7 +110,7 @@ export default function MapSection({ settings }: MapSectionProps) {
           </div>
  
           {/* Map Right embedded iframe Map representation */}
-          <div className="lg:col-span-7 bg-slate-100 rounded-[32px] overflow-hidden border-4 border-slate-950 shadow-[10px_10px_0px_rgba(0,0,0,1)] relative min-h-[350px] sm:min-h-[400px]">
+          <div className="lg:col-span-7 bg-slate-100 rounded-[32px] overflow-hidden border border-slate-200 shadow-xl relative min-h-[350px] sm:min-h-[400px]">
             <iframe
               src={iframeSrc}
               width="100%"
