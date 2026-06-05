@@ -1,0 +1,112 @@
+{
+  "entities": {
+    "Product": {
+      "title": "Product",
+      "description": "Projector inventory item for sale",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "brand": { "type": "string" },
+        "price": { "type": "number" },
+        "lumens": { "type": "number" },
+        "resolution": { "type": "string" },
+        "condition": { "type": "string" },
+        "description": { "type": "string" },
+        "imageUrl": { "type": "string" },
+        "iconName": { "type": "string" },
+        "status": { "type": "string", "enum": ["Tersedia", "Terjual"] },
+        "createdAt": { "type": "object", "format": "google.protobuf.Timestamp" },
+        "updatedAt": { "type": "object", "format": "google.protobuf.Timestamp" }
+      },
+      "required": ["id", "name", "price", "lumens", "condition", "status"]
+    },
+    "Article": {
+      "title": "Article",
+      "description": "Education and promotional articles about projectors",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "title": { "type": "string" },
+        "content": { "type": "string" },
+        "category": { "type": "string" },
+        "imageUrl": { "type": "string" },
+        "createdAt": { "type": "object", "format": "google.protobuf.Timestamp" },
+        "updatedAt": { "type": "object", "format": "google.protobuf.Timestamp" }
+      },
+      "required": ["id", "title", "content"]
+    },
+    "Video": {
+      "title": "Video",
+      "description": "YouTube or promotional video embed details",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "title": { "type": "string" },
+        "videoUrl": { "type": "string" },
+        "description": { "type": "string" },
+        "createdAt": { "type": "object", "format": "google.protobuf.Timestamp" },
+        "updatedAt": { "type": "object", "format": "google.protobuf.Timestamp" }
+      },
+      "required": ["id", "title", "videoUrl"]
+    },
+    "ShopSettings": {
+      "title": "ShopSettings",
+      "description": "General settings and about profile information for the store",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "shopName": { "type": "string" },
+        "aboutTitle": { "type": "string" },
+        "aboutContent": { "type": "string" },
+        "address": { "type": "string" },
+        "phone": { "type": "string" },
+        "email": { "type": "string" },
+        "coordinates": { "type": "string" },
+        "updatedAt": { "type": "object", "format": "google.protobuf.Timestamp" }
+      },
+      "required": ["id", "shopName", "aboutTitle", "aboutContent"]
+    },
+    "Order": {
+      "title": "Order",
+      "description": "Customer projector order transactions",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "customerName": { "type": "string" },
+        "customerPhone": { "type": "string" },
+        "customerAddress": { "type": "string" },
+        "paymentMethod": { "type": "string" },
+        "paymentStatus": { "type": "string" },
+        "orderStatus": { "type": "string" },
+        "items": { "type": "array" },
+        "totalAmount": { "type": "number" },
+        "createdAt": { "type": "object", "format": "google.protobuf.Timestamp" },
+        "updatedAt": { "type": "object", "format": "google.protobuf.Timestamp" }
+      },
+      "required": ["id", "customerName", "customerPhone", "customerAddress", "paymentMethod", "paymentStatus", "items", "totalAmount"]
+    }
+  },
+  "firestore": {
+    "products/{productId}": {
+      "schema": { "$ref": "#/entities/Product" },
+      "description": "Collection of available secondhand projectors"
+    },
+    "articles/{articleId}": {
+      "schema": { "$ref": "#/entities/Article" },
+      "description": "Collection of blog posts and tips"
+    },
+    "videos/{videoId}": {
+      "schema": { "$ref": "#/entities/Video" },
+      "description": "Collection of projector display and demo videos"
+    },
+    "shopSettings/{settingsId}": {
+      "schema": { "$ref": "#/entities/ShopSettings" },
+      "description": "Settings collection for store info customization"
+    },
+    "orders/{orderId}": {
+      "schema": { "$ref": "#/entities/Order" },
+      "description": "Shop purchase order transactions"
+    }
+  }
+}

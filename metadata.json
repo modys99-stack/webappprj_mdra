@@ -1,0 +1,6 @@
+{
+  "name": "Toko Proyektor Seken",
+  "description": "Sistem penjualan dan manajemen proyektor seken berkualitas modern, responsif, dengan CMS Admin interaktif, katalog produk, galeri video, lokasi toko, keranjang belanja, dan pembayaran multi pay.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
